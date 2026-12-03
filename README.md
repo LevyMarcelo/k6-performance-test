@@ -72,7 +72,7 @@ Executa uma quantidade mínima de carga para verificar se o script e o sistema f
 
 É utilizado como validação inicial antes de executar perfis mais exigentes.
 
-**Average-load Test (Teste de carga média)**
+**Average-load Test (Teste de Carga Média)**
 
 Avalia o comportamento do sistema sob uma carga típica, representativa da utilização habitual da aplicação.
 
@@ -84,7 +84,7 @@ Submete o sistema a uma carga superior à média esperada, permitindo observar s
 
 Ajuda a identificar degradação de performance e problemas de estabilidade em condições mais exigentes.
 
-**Soak Test (Teste de Imersão)**
+**Soak Test (Teste de Resistência)**
 
 Mantém o sistema sob carga durante um período prolongado, normalmente horas ou dias.
 
@@ -96,7 +96,7 @@ Simula aumentos repentinos e expressivos de tráfego, avaliando como o sistema r
 
 É útil para investigar situações como campanhas, lançamentos e eventos que podem provocar aumentos abruptos de acesso.
 
-**Breakpoint Test (Teste de Ponto de Interrupção)**
+**Breakpoint Test (Teste de Ponto de Ruptura)**
 
 Aumenta progressivamente a carga para identificar os limites de capacidade do sistema e observar em que condições começam a ocorrer falhas.
 
