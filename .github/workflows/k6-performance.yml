@@ -1,0 +1,57 @@
+name: k6 Performance Tests
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+# Evita execuções concorrentes contra a API pública compartilhada.
+concurrency:
+  group: quickpizza-performance-tests
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  performance-tests:
+    name: Execute k6 Test Suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      BASE_URL: ${{ vars.BASE_URL }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Grafana k6
+        uses: grafana/setup-k6-action@v1
+        with:
+          k6-version: '2.4.0'
+
+      - name: Prepare environment
+        shell: bash
+        run: |
+          chmod +x scripts/run-k6.sh scripts/run-suite.sh
+          printf 'BASE_URL=%s\n' "$BASE_URL" > .env
+
+      - name: Execute test suite
+        shell: bash
+        run: ./scripts/run-suite.sh
+
+      - name: Upload test reports and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k6-performance-results-${{ github.run_number }}
+          path: |
+            reports/dashboard-suite/
+            reports/log/
+          if-no-files-found: warn
+          retention-days: 14
