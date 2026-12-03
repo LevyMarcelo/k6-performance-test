@@ -37,7 +37,7 @@ O projeto utiliza o endpoint `GET /api/quotes`, responsável por retornar uma co
 
 A especificação OpenAPI descreve o contrato da operação, incluindo o método HTTP, a resposta de sucesso e a estrutura do payload.
 
-**Ambiente de testes:** por se tratar de uma API pública e compartilhada, os testes utilizam cargas pequenas e controladas. 
+**Ambiente de testes:** por se tratar de uma API pública e compartilhada, os testes utilizam cargas pequenas e controladas.
 
 ## 4. Tecnologias utilizadas
 
@@ -50,7 +50,7 @@ A especificação OpenAPI descreve o contrato da operação, incluindo o método
 
 A estratégia contempla diferentes modelos de carga para avaliar o comportamento da API em condições distintas de utilização.
 
-A definição dos perfis considera o objetivo de cada tipo de teste, o padrão de tráfego simulado e as restrições do ambiente utilizado.
+A definição dos tipos considera o objetivo de cada teste, o padrão de tráfego simulado e as restrições do ambiente utilizado.
 
 ### Performance: conceitos e tipos de teste
 
@@ -62,7 +62,7 @@ A Grafana k6 documenta seis tipos comuns de testes de carga:
 
 ![Grafana Load Test Types](https://grafana.com/media/docs/k6-oss/chart-load-test-types-overview.png)
 
-*Fonte: Grafana k6 - [Load test types](https://grafana.com/docs/k6/latest/testing-guides/test-types/). Imagem original da documentação oficial.*
+**Fonte:** Grafana k6 - [Load test types](https://grafana.com/docs/k6/latest/testing-guides/test-types/). Imagem original da documentação oficial.
 
 Cada tipo possui um objetivo específico:
 
@@ -70,7 +70,7 @@ Cada tipo possui um objetivo específico:
 
 Executa uma quantidade mínima de carga para verificar se o script e o sistema funcionam corretamente em condições básicas.
 
-É utilizado como validação inicial antes de executar perfis mais exigentes.
+É utilizado como validação inicial antes de executar tipos mais exigentes.
 
 **Average-load Test (Teste de Carga Média)**
 
@@ -111,13 +111,13 @@ O fluxo adotado no projeto é:
 ```mermaid
 flowchart TD
     A["Discovery e análise do sistema"] --> B["Definição da estratégia"]
-    B --> C["Modelagem dos perfis de carga"]
+    B --> C["Modelagem dos tipos de teste"]
     C --> D["Implementação dos scripts k6"]
     D --> E["Validação inicial - Smoke"]
     E --> F{"Execução aprovada?"}
     F -->|Não| G["Análise e correção"]
     G --> D
-    F -->|Sim| H["Execução dos perfis planejados"]
+    F -->|Sim| H["Execução dos tipos planejados"]
     H --> I["Coleta de métricas e validações"]
     I --> J["Avaliação dos thresholds"]
     J --> K["Geração de relatórios e evidências"]
@@ -137,12 +137,14 @@ As principais etapas são:
 
 ### Estratégia de execução
 
-Os cinco perfis implementados são executados sequencialmente, seguindo a progressão de uma validação mínima para modelos de carga mais exigentes.
+Os cinco tipos implementados podem ser executados individualmente pela CLI do k6 ou em sequência pela GitHub Actions.
+
+Na CI/CD, a execução segue a seguinte ordem:
 
 ```mermaid
 flowchart TD
-    A["Início da suíte"] --> B["Smoke"]
-    B --> C["Load"]
+    A["Início da pipeline"] --> B["Smoke"]
+    B --> C["Average-load"]
     C --> D["Stress"]
     D --> E["Spike"]
     E --> F["Soak"]
@@ -200,9 +202,9 @@ Não foi definido um threshold de latência porque não existe um SLA ou SLO for
 
 ## 7. Arquitetura do projeto
 
-O projeto  utiliza uma estrutura modular, separando configurações, requisições, validações e cenários de execução.
+O projeto utiliza uma estrutura modular, separando configurações, requisições, validações e cenários de execução.
 
-A arquitetura prioriza a reutilização da lógica HTTP e das validações, evitando duplicação entre os diferentes perfis de carga.
+A arquitetura prioriza a reutilização da lógica HTTP e das validações, evitando duplicação entre os diferentes tipos de teste.
 
 ### Componentes
 
@@ -210,28 +212,22 @@ A arquitetura prioriza a reutilização da lógica HTTP e das validações, evit
 - **Requests:** encapsulamento da requisição HTTP para o endpoint Quotes.
 - **Validations:** centralização das verificações funcionais das respostas.
 - **Tests:** implementação dos diferentes tipos de carga.
-- **Scripts:** execução individual dos tipos e orquestração da suíte completa.
 - **Reports:** armazenamento dos relatórios HTML e logs das execuções.
 
 ### Estrutura do projeto
 
 ```text
 k6-performance-test/
-│
 ├── .github/
 │   └── workflows/
 │       └── k6-performance.yml
-│
 ├── src/
 │   ├── config/
 │   │   └── config.js
-│   │
 │   ├── requests/
 │   │   └── quotes-request.js
-│   │
 │   └── validations/
 │       └── quotes-validation.js
-│
 ├── tests/
 │   └── quotes/
 │       ├── smoke.js
@@ -239,20 +235,16 @@ k6-performance-test/
 │       ├── stress.js
 │       ├── spike.js
 │       └── soak.js
-│
-├── scripts/
-│   ├── run-k6.sh
-│   └── run-suite.sh
-│
 ├── reports/
 │   ├── dashboard-single/
 │   ├── dashboard-suite/
 │   └── log/
-│
 ├── .env.example
 ├── .gitignore
 └── README.md
 ```
+
+O arquivo `.env` é utilizado localmente e não deve ser versionado. O `.env.example` contém a referência de configuração para outros usuários do projeto.
 
 ## 8. Pré-requisitos
 
@@ -260,17 +252,23 @@ A execução dos testes requer:
 
 - Grafana k6 2.4.0.
 - Git.
-- Bash.
+- Git Bash ou PowerShell.
 - Acesso à internet para comunicação com o QuickPizza.
 
-Os scripts utilizam a versão do k6 indicada no projeto.
+O k6 deve estar instalado e disponível no `PATH` do sistema.
+
+Para verificar a instalação:
+
+```bash
+k6 version
+```
 
 ## 9. Instalação e configuração
 
 **Clonar o repositório:**
 
 ```bash
-git clone https://github.com/LevyMarcelo/k6-performance-test
+git clone https://github.com/LevyMarcelo/k6-performance-test.git
 ```
 
 **Acessar o diretório:**
@@ -279,60 +277,126 @@ git clone https://github.com/LevyMarcelo/k6-performance-test
 cd k6-performance-test
 ```
 
-**Configuração do ambiente:**
+**Verificar a instalação do k6:**
 
-Crie um arquivo `.env` na raiz do projeto, utilizando o `.env.example` como referência.
+```bash
+k6 version
+```
 
-```properties
+### Configuração local
+
+O projeto disponibiliza o arquivo `.env.example` como referência para a configuração da URL base da API.
+
+Copie o arquivo para `.env`:
+
+```bash
+cp .env.example .env
+```
+
+Conteúdo esperado:
+
+```env
 BASE_URL=https://quickpizza.grafana.com
 ```
 
-A URL base é utilizada pelos scripts para compor o endereço da operação testada.
+O arquivo `.env` é utilizado para facilitar a configuração local e deve permanecer no `.gitignore`.
 
-O arquivo `.env` é destinado à configuração local e não deve ser versionado no Git.
+**Importante:** o k6 não carrega arquivos `.env` automaticamente. É necessário disponibilizar a variável de ambiente antes de executar os testes.
+
+Na CI/CD, a URL base é configurada por meio da variável `BASE_URL` cadastrada nas configurações do repositório GitHub.
 
 ## 10. Execução dos testes
 
-O projeto permite executar os tipos individualmente ou executar a suíte completa.
+Os testes podem ser executados individualmente pela CLI nativa do Grafana k6, utilizando Git Bash ou PowerShell.
 
 ### Execução individual
 
-```bash
-# Smoke
-./scripts/run-k6.sh smoke
+**Git Bash:**
 
-# Load
-./scripts/run-k6.sh load
-
-# Stress
-./scripts/run-k6.sh stress
-
-# Spike
-./scripts/run-k6.sh spike
-
-# Soak
-./scripts/run-k6.sh soak
-```
-
-### Execução com dashboard
-
-Para executar um tipo com o dashboard integrado do k6 e exportar o relatório HTML:
+Carregue as variáveis do arquivo `.env`:
 
 ```bash
-./scripts/run-k6.sh load --dashboard
+set -a
+source .env
+set +a
 ```
 
-O dashboard permite acompanhar métricas durante a execução e gerar um relatório HTML independente.
-
-### Execução da suíte completa
+Execute o tipo desejado:
 
 ```bash
-./scripts/run-suite.sh
+# Smoke Test
+k6 run -e "BASE_URL=$BASE_URL" tests/quotes/smoke.js
+
+# Average-load Test
+k6 run -e "BASE_URL=$BASE_URL" tests/quotes/load.js
+
+# Stress Test
+k6 run -e "BASE_URL=$BASE_URL" tests/quotes/stress.js
+
+# Spike Test
+k6 run -e "BASE_URL=$BASE_URL" tests/quotes/spike.js
+
+# Soak Test
+k6 run -e "BASE_URL=$BASE_URL" tests/quotes/soak.js
 ```
 
-A suíte executa os cinco tipos sequencialmente e organiza os relatórios e logs de acordo com o identificador de cada execução.
+**PowerShell:**
 
-As execuções devem ser realizadas individualmente, sem concorrência entre suítes contra o ambiente público.
+Configure a variável de ambiente:
+
+```powershell
+$env:BASE_URL = "https://quickpizza.grafana.com"
+```
+
+Execute o tipo desejado:
+
+```powershell
+# Smoke Test
+k6 run -e "BASE_URL=$env:BASE_URL" tests/quotes/smoke.js
+
+# Average-load Test
+k6 run -e "BASE_URL=$env:BASE_URL" tests/quotes/load.js
+
+# Stress Test
+k6 run -e "BASE_URL=$env:BASE_URL" tests/quotes/stress.js
+
+# Spike Test
+k6 run -e "BASE_URL=$env:BASE_URL" tests/quotes/spike.js
+
+# Soak Test
+k6 run -e "BASE_URL=$env:BASE_URL" tests/quotes/soak.js
+```
+
+Os comandos são independentes. É possível executar somente o tipo desejado ou executar os cinco em sequência.
+
+### Execução com dashboard e relatório HTML
+
+O k6 disponibiliza um dashboard integrado que permite acompanhar métricas durante a execução e exportar um relatório HTML.
+
+**Exemplo no Git Bash:**
+
+```bash
+K6_WEB_DASHBOARD=true \
+K6_WEB_DASHBOARD_PERIOD=250ms \
+K6_WEB_DASHBOARD_OPEN=false \
+K6_WEB_DASHBOARD_EXPORT=reports/dashboard-single/smoke.html \
+k6 run -e "BASE_URL=$BASE_URL" tests/quotes/smoke.js
+```
+
+Para os demais tipos, o intervalo de agregação pode ser configurado em `1s`.
+
+**Exemplo no PowerShell:**
+
+```powershell
+$env:K6_WEB_DASHBOARD = "true"
+$env:K6_WEB_DASHBOARD_PERIOD = "250ms"
+$env:K6_WEB_DASHBOARD_OPEN = "false"
+$env:K6_WEB_DASHBOARD_EXPORT = "reports/dashboard-single/smoke.html"
+
+k6 run -e "BASE_URL=$env:BASE_URL" tests/quotes/smoke.js
+```
+
+O relatório será exportado para o caminho definido em `K6_WEB_DASHBOARD_EXPORT`.
 
 ## 11. Integração contínua (CI/CD)
 
@@ -345,12 +409,17 @@ O fluxo contempla:
 - Checkout do repositório.
 - Configuração do ambiente de execução.
 - Instalação da versão definida do Grafana k6.
-- Configuração da URL base da API.
-- Execução sequencial da suíte completa.
+- Configuração da URL base da API por meio de uma variável do repositório (`BASE_URL`).
+- Preparação dos diretórios para relatórios e logs.
+- Execução sequencial dos cinco tipos de teste, por comandos nativos do k6.
+- Continuidade da execução dos testes seguintes mesmo quando algum tipo falhar.
 - Upload dos relatórios HTML e logs como artefatos.
+- Validação final dos resultados para determinar o status da pipeline.
 - Controle de concorrência para evitar execuções simultâneas contra o ambiente público.
 
-Os relatórios HTML e logs são configurados para publicação como artefatos de cada execução no GitHub Actions.
+A execução individual de cada tipo permite identificar com maior facilidade eventuais falhas, preservando os resultados das demais etapas.
+
+Os relatórios HTML e logs são configurados para publicação como artefatos de cada execução no GitHub Actions, com retenção configurada de 14 dias.
 
 ## 12. Relatórios e resultados
 
@@ -364,30 +433,35 @@ Os resultados são organizados em diretórios específicos:
 reports/dashboard-single/
 ```
 
-Armazena os relatórios HTML gerados pelas execuções individuais.
+Armazena os relatórios HTML gerados pelas execuções locais individuais.
 
-**Relatórios da suíte completa:**
+**Relatórios da CI/CD:**
 
 ```text
 reports/dashboard-suite/
-└── <execution-id>/
-    ├── index.html
-    ├── smoke.html
-    ├── load.html
-    ├── stress.html
-    ├── spike.html
-    └── soak.html
+├── smoke.html
+├── load.html
+├── stress.html
+├── spike.html
+└── soak.html
 ```
 
-O arquivo `index.html` funciona como índice da execução, permitindo acessar os relatórios individuais de cada tipo.
+Armazena os relatórios HTML configurados para geração pelas execuções automatizadas da GitHub Actions. A geração do relatório Smoke ainda requer validação específica devido à curta duração desse teste.
 
 **Logs:**
 
 ```text
 reports/log/
+├── smoke.log
+├── load.log
+├── stress.log
+├── spike.log
+└── soak.log
 ```
 
-Armazena os logs de cada tipo, identificados pelo ID da execução.
+Armazena os logs individuais de cada tipo de teste executado pela pipeline.
+
+Os arquivos gerados são disponibilizados como artefatos da execução no GitHub Actions.
 
 ### Métricas analisadas
 
@@ -409,7 +483,7 @@ O p95, por exemplo, representa o tempo igual ou inferior ao observado em 95% das
 
 ### Resultados de execução
 
-A suíte completa foi executada sequencialmente contra o QuickPizza.
+Uma execução local da suíte completa foi realizada sequencialmente contra o QuickPizza.
 
 **Identificador da execução:** `20261202-180530-3730`
 
@@ -424,7 +498,7 @@ A suíte completa foi executada sequencialmente contra o QuickPizza.
 
 Na execução registrada:
 
-- Os cinco tipos  foram concluídos.
+- Os cinco tipos foram concluídos.
 - Foram realizadas 624 requisições HTTP.
 - Todos os 1.872 checks foram aprovados.
 - Não foram registradas falhas HTTP.

@@ -19,12 +19,16 @@ permissions:
 
 jobs:
   performance-tests:
-    name: Execute k6 Test Suite
+    name: Execute k6 Performance Tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
     env:
       BASE_URL: ${{ vars.BASE_URL }}
+      K6_WEB_DASHBOARD: 'true'
+      K6_WEB_DASHBOARD_HOST: '127.0.0.1'
+      K6_WEB_DASHBOARD_PORT: '-1'
+      K6_WEB_DASHBOARD_OPEN: 'false'
 
     steps:
       - name: Checkout repository
@@ -35,15 +39,59 @@ jobs:
         with:
           k6-version: '2.4.0'
 
-      - name: Prepare environment
-        shell: bash
+      - name: Prepare reports
         run: |
-          chmod +x scripts/run-k6.sh scripts/run-suite.sh
-          printf 'BASE_URL=%s\n' "$BASE_URL" > .env
+          mkdir -p reports/dashboard-suite reports/log
 
-      - name: Execute test suite
-        shell: bash
-        run: ./scripts/run-suite.sh
+      - name: Smoke Test
+        id: smoke
+        continue-on-error: true
+        env:
+          K6_WEB_DASHBOARD_PERIOD: '250ms'
+          K6_WEB_DASHBOARD_EXPORT: reports/dashboard-suite/smoke.html
+        run: |
+          set -o pipefail
+          k6 run -e "BASE_URL=$BASE_URL" tests/quotes/smoke.js 2>&1 | tee reports/log/smoke.log
+
+      - name: Average-load Test
+        id: load
+        continue-on-error: true
+        env:
+          K6_WEB_DASHBOARD_PERIOD: '1s'
+          K6_WEB_DASHBOARD_EXPORT: reports/dashboard-suite/load.html
+        run: |
+          set -o pipefail
+          k6 run -e "BASE_URL=$BASE_URL" tests/quotes/load.js 2>&1 | tee reports/log/load.log
+
+      - name: Stress Test
+        id: stress
+        continue-on-error: true
+        env:
+          K6_WEB_DASHBOARD_PERIOD: '1s'
+          K6_WEB_DASHBOARD_EXPORT: reports/dashboard-suite/stress.html
+        run: |
+          set -o pipefail
+          k6 run -e "BASE_URL=$BASE_URL" tests/quotes/stress.js 2>&1 | tee reports/log/stress.log
+
+      - name: Spike Test
+        id: spike
+        continue-on-error: true
+        env:
+          K6_WEB_DASHBOARD_PERIOD: '1s'
+          K6_WEB_DASHBOARD_EXPORT: reports/dashboard-suite/spike.html
+        run: |
+          set -o pipefail
+          k6 run -e "BASE_URL=$BASE_URL" tests/quotes/spike.js 2>&1 | tee reports/log/spike.log
+
+      - name: Soak Test
+        id: soak
+        continue-on-error: true
+        env:
+          K6_WEB_DASHBOARD_PERIOD: '1s'
+          K6_WEB_DASHBOARD_EXPORT: reports/dashboard-suite/soak.html
+        run: |
+          set -o pipefail
+          k6 run -e "BASE_URL=$BASE_URL" tests/quotes/soak.js 2>&1 | tee reports/log/soak.log
 
       - name: Upload test reports and logs
         if: always()
@@ -55,3 +103,29 @@ jobs:
             reports/log/
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Validate test results
+        if: always()
+        env:
+          SMOKE_RESULT: ${{ steps.smoke.outcome }}
+          LOAD_RESULT: ${{ steps.load.outcome }}
+          STRESS_RESULT: ${{ steps.stress.outcome }}
+          SPIKE_RESULT: ${{ steps.spike.outcome }}
+          SOAK_RESULT: ${{ steps.soak.outcome }}
+        run: |
+          echo "Smoke: $SMOKE_RESULT"
+          echo "Average-load: $LOAD_RESULT"
+          echo "Stress: $STRESS_RESULT"
+          echo "Spike: $SPIKE_RESULT"
+          echo "Soak: $SOAK_RESULT"
+
+          if [[ "$SMOKE_RESULT" != "success" ||
+                "$LOAD_RESULT" != "success" ||
+                "$STRESS_RESULT" != "success" ||
+                "$SPIKE_RESULT" != "success" ||
+                "$SOAK_RESULT" != "success" ]]; then
+            echo "One or more performance tests failed."
+            exit 1
+          fi
+
+          echo "All performance tests passed."
