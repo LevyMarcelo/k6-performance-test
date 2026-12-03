@@ -41,14 +41,14 @@ jobs:
 
       - name: Prepare reports
         run: |
-          mkdir -p reports/dashboard-suite reports/log
+          mkdir -p reports/dashboard reports/log
 
       - name: Smoke Test
         id: smoke
         continue-on-error: true
         env:
           K6_WEB_DASHBOARD_PERIOD: '250ms'
-          K6_WEB_DASHBOARD_EXPORT: reports/dashboard-suite/smoke.html
+          K6_WEB_DASHBOARD_EXPORT: reports/dashboard/smoke.html
         run: |
           set -o pipefail
           k6 run -e "BASE_URL=$BASE_URL" tests/quotes/smoke.js 2>&1 | tee reports/log/smoke.log
@@ -58,7 +58,7 @@ jobs:
         continue-on-error: true
         env:
           K6_WEB_DASHBOARD_PERIOD: '1s'
-          K6_WEB_DASHBOARD_EXPORT: reports/dashboard-suite/load.html
+          K6_WEB_DASHBOARD_EXPORT: reports/dashboard/load.html
         run: |
           set -o pipefail
           k6 run -e "BASE_URL=$BASE_URL" tests/quotes/load.js 2>&1 | tee reports/log/load.log
@@ -68,7 +68,7 @@ jobs:
         continue-on-error: true
         env:
           K6_WEB_DASHBOARD_PERIOD: '1s'
-          K6_WEB_DASHBOARD_EXPORT: reports/dashboard-suite/stress.html
+          K6_WEB_DASHBOARD_EXPORT: reports/dashboard/stress.html
         run: |
           set -o pipefail
           k6 run -e "BASE_URL=$BASE_URL" tests/quotes/stress.js 2>&1 | tee reports/log/stress.log
@@ -78,7 +78,7 @@ jobs:
         continue-on-error: true
         env:
           K6_WEB_DASHBOARD_PERIOD: '1s'
-          K6_WEB_DASHBOARD_EXPORT: reports/dashboard-suite/spike.html
+          K6_WEB_DASHBOARD_EXPORT: reports/dashboard/spike.html
         run: |
           set -o pipefail
           k6 run -e "BASE_URL=$BASE_URL" tests/quotes/spike.js 2>&1 | tee reports/log/spike.log
@@ -88,7 +88,7 @@ jobs:
         continue-on-error: true
         env:
           K6_WEB_DASHBOARD_PERIOD: '1s'
-          K6_WEB_DASHBOARD_EXPORT: reports/dashboard-suite/soak.html
+          K6_WEB_DASHBOARD_EXPORT: reports/dashboard/soak.html
         run: |
           set -o pipefail
           k6 run -e "BASE_URL=$BASE_URL" tests/quotes/soak.js 2>&1 | tee reports/log/soak.log
@@ -99,7 +99,7 @@ jobs:
         with:
           name: k6-performance-results-${{ github.run_number }}
           path: |
-            reports/dashboard-suite/
+            reports/dashboard/
             reports/log/
           if-no-files-found: warn
           retention-days: 14

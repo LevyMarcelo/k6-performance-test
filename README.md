@@ -236,13 +236,14 @@ k6-performance-test/
 │       ├── spike.js
 │       └── soak.js
 ├── reports/
-│   ├── dashboard-single/
-│   ├── dashboard-suite/
+│   ├── dashboard/
 │   └── log/
 ├── .env.example
 ├── .gitignore
 └── README.md
 ```
+
+O diretório `reports/dashboard/` armazena os relatórios HTML das execuções, enquanto `reports/log/` armazena os logs individuais.
 
 O arquivo `.env` é utilizado localmente e não deve ser versionado. O `.env.example` contém a referência de configuração para outros usuários do projeto.
 
@@ -316,13 +317,13 @@ Antes de executar os testes com exportação de relatórios HTML, crie o diretó
 **Git Bash:**
 
 ```bash
-mkdir -p reports/dashboard-single
+mkdir -p reports/dashboard
 ```
 
 **PowerShell:**
 
 ```powershell
-New-Item -ItemType Directory -Force -Path reports/dashboard-single
+New-Item -ItemType Directory -Force -Path reports/dashboard
 ```
 
 O comando cria o diretório caso ainda não exista, sem gerar erro se ele já estiver presente.
@@ -397,7 +398,7 @@ O k6 disponibiliza um dashboard integrado que permite acompanhar métricas duran
 K6_WEB_DASHBOARD=true \
 K6_WEB_DASHBOARD_PERIOD=250ms \
 K6_WEB_DASHBOARD_OPEN=false \
-K6_WEB_DASHBOARD_EXPORT=reports/dashboard-single/smoke.html \
+K6_WEB_DASHBOARD_EXPORT=reports/dashboard/smoke.html \
 k6 run -e "BASE_URL=$BASE_URL" tests/quotes/smoke.js
 ```
 
@@ -409,7 +410,7 @@ Para os demais tipos, o intervalo de agregação pode ser configurado em `1s`.
 $env:K6_WEB_DASHBOARD = "true"
 $env:K6_WEB_DASHBOARD_PERIOD = "250ms"
 $env:K6_WEB_DASHBOARD_OPEN = "false"
-$env:K6_WEB_DASHBOARD_EXPORT = "reports/dashboard-single/smoke.html"
+$env:K6_WEB_DASHBOARD_EXPORT = "reports/dashboard/smoke.html"
 
 k6 run -e "BASE_URL=$env:BASE_URL" tests/quotes/smoke.js
 ```
@@ -428,7 +429,7 @@ O fluxo contempla:
 - Configuração do ambiente de execução.
 - Instalação da versão definida do Grafana k6.
 - Configuração da URL base da API por meio de uma variável do repositório (`BASE_URL`).
-- Preparação dos diretórios para relatórios e logs.
+- Preparação dos diretórios `reports/dashboard/` e `reports/log/` para armazenamento dos relatórios HTML e logs de execução.
 - Execução sequencial dos cinco tipos de teste, por comandos nativos do k6.
 - Continuidade da execução dos testes seguintes mesmo quando algum tipo falhar.
 - Upload dos relatórios HTML e logs como artefatos.
@@ -443,20 +444,12 @@ Os relatórios HTML e logs são configurados para publicação como artefatos de
 
 O projeto utiliza o dashboard integrado do Grafana k6 para gerar relatórios HTML das execuções.
 
-Os resultados são organizados em diretórios específicos:
+Os resultados são organizados em dois diretórios:
 
-**Relatórios individuais:**
-
-```text
-reports/dashboard-single/
-```
-
-Armazena os relatórios HTML gerados pelas execuções locais individuais.
-
-**Relatórios da CI/CD:**
+**Relatórios HTML:**
 
 ```text
-reports/dashboard-suite/
+reports/dashboard/
 ├── smoke.html
 ├── load.html
 ├── stress.html
@@ -464,7 +457,9 @@ reports/dashboard-suite/
 └── soak.html
 ```
 
-Armazena os relatórios HTML configurados para geração pelas execuções automatizadas da GitHub Actions. A geração do relatório Smoke ainda requer validação específica devido à curta duração desse teste.
+Armazena os relatórios HTML gerados pelas execuções locais individuais e pelas execuções automatizadas da GitHub Actions.
+
+A geração do relatório Smoke na CI ainda requer validação específica devido à curta duração desse teste.
 
 **Logs:**
 
@@ -479,7 +474,7 @@ reports/log/
 
 Armazena os logs individuais de cada tipo de teste executado pela pipeline.
 
-Os arquivos gerados são disponibilizados como artefatos da execução no GitHub Actions.
+Os relatórios HTML e logs gerados na CI são disponibilizados como artefatos de cada execução no GitHub Actions, com retenção configurada de 14 dias.
 
 ### Métricas analisadas
 
