@@ -309,6 +309,24 @@ Na CI/CD, a URL base é configurada por meio da variável `BASE_URL` cadastrada 
 
 Os testes podem ser executados individualmente pela CLI nativa do Grafana k6, utilizando Git Bash ou PowerShell.
 
+### Preparação dos diretórios de relatórios
+
+Antes de executar os testes com exportação de relatórios HTML, crie o diretório de destino.
+
+**Git Bash:**
+
+```bash
+mkdir -p reports/dashboard-single
+```
+
+**PowerShell:**
+
+```powershell
+New-Item -ItemType Directory -Force -Path reports/dashboard-single
+```
+
+O comando cria o diretório caso ainda não exista, sem gerar erro se ele já estiver presente.
+
 ### Execução individual
 
 **Git Bash:**
